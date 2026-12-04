@@ -17,6 +17,7 @@
     "test:invariants": "vitest run tests/invariants",
     "test:concurrency": "vitest run tests/concurrency",
     "test:e2e": "vitest run tests/e2e",
+    "benchmark": "tsx scripts/benchmark.ts",
     "db:generate": "pnpm --filter @awm/database db:generate",
     "db:migrate": "pnpm --filter @awm/database db:migrate",
     "db:push": "pnpm --filter @awm/database db:push",
