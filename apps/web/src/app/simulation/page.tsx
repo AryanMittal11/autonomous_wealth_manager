@@ -1,0 +1,217 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { apiFetch } from "@/lib/api";
+import { Badge, Card, PageHeader } from "@/components/ui";
+
+interface SimulationRunRow {
+  id: string;
+  name: string;
+  seed: number;
+  status: string;
+  currentPeriod: number;
+  totalPeriods: number;
+  periods: Array<{
+    periodIndex: number;
+    status: string;
+    marketRegime: string;
+  }>;
+}
+
+export default function SimulationPage() {
+  const [runs, setRuns] = useState<SimulationRunRow[]>([]);
+  const [runName, setRunName] = useState("2-Year Institutional Evaluation");
+  const [seed, setSeed] = useState("20260101");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = () => {
+    apiFetch<{ runs: SimulationRunRow[] }>("/simulations")
+      .then((res) => setRuns(res.runs))
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 3000);
+    return () => clearInterval(t);
+  }, []);
+
+  const createRun = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await apiFetch("/simulations", {
+        method: "POST",
+        body: JSON.stringify({
+          name: runName,
+          config: { seed: Number(seed), totalPeriods: 24 },
+        }),
+      });
+      setMessage("Simulation run created and market data initialized.");
+      load();
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const action = async (
+    runId: string,
+    op: "start" | "pause" | "resume" | "step" | "reset",
+  ) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await apiFetch(`/simulations/${runId}/${op}`, {
+        method: "POST",
+        body: op === "reset" ? JSON.stringify({ confirm: true }) : "{}",
+      });
+      setMessage(`Action '${op}' executed.`);
+      load();
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Simulation Control"
+        subtitle="Create, start, pause, resume, or step deterministic 24-month multi-agent simulation runs"
+      />
+
+      <Card className="mb-6">
+        <div className="mb-3 text-sm font-medium text-slate-200">
+          Create New Simulation Run
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label className="block text-xs text-slate-400">Run Name</label>
+            <input
+              value={runName}
+              onChange={(e) => setRunName(e.target.value)}
+              className="mt-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-100"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400">Seed</label>
+            <input
+              value={seed}
+              onChange={(e) => setSeed(e.target.value)}
+              className="mt-1 w-32 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-100"
+            />
+          </div>
+          <button
+            disabled={busy}
+            onClick={createRun}
+            className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+          >
+            Initialize Run (24 Periods)
+          </button>
+        </div>
+        {message ? (
+          <div className="mt-3 text-xs text-blue-300">{message}</div>
+        ) : null}
+      </Card>
+
+      <div className="space-y-4">
+        {runs.map((run) => (
+          <Card key={run.id}>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-base font-semibold text-slate-100">
+                    {run.name}
+                  </span>
+                  <Badge
+                    variant={
+                      run.status === "COMPLETED"
+                        ? "success"
+                        : run.status === "RUNNING"
+                          ? "info"
+                          : "warning"
+                    }
+                  >
+                    {run.status}
+                  </Badge>
+                </div>
+                <div className="mt-1 text-xs text-slate-400">
+                  Seed: {run.seed} • Progress: {run.currentPeriod}/
+                  {run.totalPeriods} periods
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {run.status === "CREATED" ? (
+                  <button
+                    disabled={busy}
+                    onClick={() => action(run.id, "start")}
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500"
+                  >
+                    Start (BullMQ)
+                  </button>
+                ) : null}
+                {run.status === "RUNNING" ? (
+                  <button
+                    disabled={busy}
+                    onClick={() => action(run.id, "pause")}
+                    className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-500"
+                  >
+                    Pause
+                  </button>
+                ) : null}
+                {run.status === "PAUSED" ? (
+                  <button
+                    disabled={busy}
+                    onClick={() => action(run.id, "resume")}
+                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500"
+                  >
+                    Resume
+                  </button>
+                ) : null}
+                {run.currentPeriod < run.totalPeriods ? (
+                  <button
+                    disabled={busy}
+                    onClick={() => action(run.id, "step")}
+                    className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                  >
+                    Step +1 Period
+                  </button>
+                ) : null}
+                <button
+                  disabled={busy}
+                  onClick={() => action(run.id, "reset")}
+                  className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-900/40"
+                >
+                  Delete Run
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+              {run.periods.map((p) => (
+                <div
+                  key={p.periodIndex}
+                  title={`Period ${p.periodIndex}: ${p.status} (${p.marketRegime})`}
+                  className={`rounded border px-2 py-1 text-center text-[11px] ${
+                    p.status === "COMPLETED"
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                      : p.status === "PROCESSING"
+                        ? "border-blue-500/40 bg-blue-500/10 text-blue-300"
+                        : "border-slate-800 bg-slate-900 text-slate-500"
+                  }`}
+                >
+                  P{p.periodIndex}
+                </div>
+              ))}
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
