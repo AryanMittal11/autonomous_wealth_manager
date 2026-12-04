@@ -1,5 +1,19 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { prisma } from "./client.js";
 import { generateSyntheticClients, SYNTHETIC_ASSETS } from "./seed-data.js";
+
+if (!process.env.DATABASE_URL) {
+  for (const candidate of [resolve(process.cwd(), ".env"), resolve(process.cwd(), "../../.env")]) {
+    if (existsSync(candidate)) {
+      const match = readFileSync(candidate, "utf8").match(/^DATABASE_URL=["']?([^"'\r\n]+)["']?/m);
+      if (match?.[1]) {
+        process.env.DATABASE_URL = match[1];
+        break;
+      }
+    }
+  }
+}
 
 export async function seedDatabase(seed = 20260101): Promise<{
   assetsCount: number;
@@ -30,47 +44,50 @@ export async function seedDatabase(seed = 20260101): Promise<{
     });
 
     if (!existing) {
-      await prisma.$transaction(async (tx) => {
-        const created = await tx.client.create({
-          data: {
-            code: item.code,
-            name: item.name,
-            email: item.email,
-            riskProfile: item.riskProfile,
-            investmentObjective: item.investmentObjective,
-            horizonMonths: item.horizonMonths,
-            startingCapital: item.startingCapital,
-            policy: {
-              create: item.policy,
-            },
-            portfolio: {
-              create: {
-                cashBalance: item.startingCapital,
-                totalValue: item.startingCapital,
-                costBasis: item.startingCapital,
-                peakValue: item.startingCapital,
-                currentDrawdown: "0",
-                lastValuedPeriod: 0,
+      await prisma.$transaction(
+        async (tx) => {
+          const created = await tx.client.create({
+            data: {
+              code: item.code,
+              name: item.name,
+              email: item.email,
+              riskProfile: item.riskProfile,
+              investmentObjective: item.investmentObjective,
+              horizonMonths: item.horizonMonths,
+              startingCapital: item.startingCapital,
+              policy: {
+                create: item.policy,
+              },
+              portfolio: {
+                create: {
+                  cashBalance: item.startingCapital,
+                  totalValue: item.startingCapital,
+                  costBasis: item.startingCapital,
+                  peakValue: item.startingCapital,
+                  currentDrawdown: "0",
+                  lastValuedPeriod: 0,
+                },
               },
             },
-          },
-          include: { portfolio: true },
-        });
-
-        if (created.portfolio) {
-          await tx.transaction.create({
-            data: {
-              portfolioId: created.portfolio.id,
-              clientId: created.id,
-              periodIndex: 0,
-              type: "INITIAL_DEPOSIT",
-              amount: item.startingCapital,
-              balanceAfter: item.startingCapital,
-              referenceId: `SEED-${item.code}`,
-            },
+            include: { portfolio: true },
           });
-        }
-      });
+
+          if (created.portfolio) {
+            await tx.transaction.create({
+              data: {
+                portfolioId: created.portfolio.id,
+                clientId: created.id,
+                periodIndex: 0,
+                type: "INITIAL_DEPOSIT",
+                amount: item.startingCapital,
+                balanceAfter: item.startingCapital,
+                referenceId: `SEED-${item.code}`,
+              },
+            });
+          }
+        },
+        { timeout: 20000, maxWait: 10000 },
+      );
     }
   }
 

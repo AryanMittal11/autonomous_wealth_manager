@@ -64,45 +64,43 @@ export class PortfolioOrchestrator {
     );
     const assetIdBySymbol = new Map(assets.map((a) => [a.symbol, a.id]));
 
-    await this.prisma.$transaction(async (tx) => {
-      for (const period of marketSeries) {
-        await tx.simulationPeriod.upsert({
-          where: {
-            runId_periodIndex: { runId, periodIndex: period.periodIndex },
-          },
-          update: {},
-          create: {
+    const periodRows = marketSeries.map((period) => ({
+      runId,
+      periodIndex: period.periodIndex,
+      status: "PENDING" as const,
+      marketRegime: period.regime,
+    }));
+
+    const priceRows = marketSeries.flatMap((period) =>
+      period.assets
+        .map((assetPrice) => {
+          const assetId = assetIdBySymbol.get(assetPrice.symbol);
+          if (!assetId) return null;
+          return {
             runId,
             periodIndex: period.periodIndex,
-            status: "PENDING",
-            marketRegime: period.regime,
-          },
-        });
+            assetId,
+            price: assetPrice.price,
+            monthlyReturn: assetPrice.monthlyReturn,
+            benchmarkReturn: period.benchmarkReturn,
+          };
+        })
+        .filter((r): r is NonNullable<typeof r> => r !== null),
+    );
 
-        for (const assetPrice of period.assets) {
-          const assetId = assetIdBySymbol.get(assetPrice.symbol);
-          if (!assetId) continue;
-          await tx.marketPrice.upsert({
-            where: {
-              runId_periodIndex_assetId: {
-                runId,
-                periodIndex: period.periodIndex,
-                assetId,
-              },
-            },
-            update: {},
-            create: {
-              runId,
-              periodIndex: period.periodIndex,
-              assetId,
-              price: assetPrice.price,
-              monthlyReturn: assetPrice.monthlyReturn,
-              benchmarkReturn: period.benchmarkReturn,
-            },
-          });
-        }
-      }
-    });
+    await this.prisma.$transaction(
+      async (tx) => {
+        await tx.simulationPeriod.createMany({
+          data: periodRows,
+          skipDuplicates: true,
+        });
+        await tx.marketPrice.createMany({
+          data: priceRows,
+          skipDuplicates: true,
+        });
+      },
+      { timeout: 30000, maxWait: 10000 },
+    );
   }
 
   /**
