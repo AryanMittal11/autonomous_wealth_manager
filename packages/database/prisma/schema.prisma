@@ -1,0 +1,354 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RiskProfile {
+  CONSERVATIVE
+  MODERATE
+  BALANCED
+  GROWTH
+  AGGRESSIVE
+}
+
+enum InvestmentObjective {
+  CAPITAL_PRESERVATION
+  INCOME
+  BALANCED_GROWTH
+  LONG_TERM_GROWTH
+}
+
+enum AssetClass {
+  EQUITY
+  BOND
+  COMMODITY
+  REAL_ESTATE
+  CASH_EQUIV
+}
+
+enum OrderSide {
+  BUY
+  SELL
+}
+
+enum OrderStatus {
+  PROPOSED
+  APPROVED
+  REJECTED
+  EXECUTING
+  EXECUTED
+  FAILED
+}
+
+enum SimulationStatus {
+  CREATED
+  RUNNING
+  PAUSED
+  COMPLETED
+  FAILED
+}
+
+enum PeriodStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum AgentType {
+  MARKET_ANALYSIS
+  PORTFOLIO_MANAGER
+  RISK_MANAGEMENT
+  COMPLIANCE
+  ORCHESTRATOR
+}
+
+enum TransactionType {
+  INITIAL_DEPOSIT
+  BUY
+  SELL
+  CASH_YIELD
+  FEE
+}
+
+model Client {
+  id                  String              @id @default(uuid()) @db.Uuid
+  code                String              @unique
+  name                String
+  email               String              @unique
+  riskProfile         RiskProfile
+  investmentObjective InvestmentObjective
+  horizonMonths       Int
+  startingCapital     Decimal             @db.Decimal(18, 2)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  policy        ClientPolicy?
+  portfolio     Portfolio?
+  tradeOrders   TradeOrder[]
+  transactions  Transaction[]
+  agentDecisions AgentDecision[]
+  auditEvents   AuditEvent[]
+  snapshots     PortfolioSnapshot[]
+}
+
+model ClientPolicy {
+  id                    String       @id @default(uuid()) @db.Uuid
+  clientId              String       @unique @db.Uuid
+  permittedAssetClasses AssetClass[]
+  restrictedSymbols     String[]
+  maxSingleAssetWeight  Decimal      @db.Decimal(8, 6)
+  maxAssetClassWeight   Decimal      @db.Decimal(8, 6)
+  maxDrawdownLimit      Decimal      @db.Decimal(8, 6)
+  liquidityReserveRatio Decimal      @db.Decimal(8, 6)
+  rebalanceThreshold    Decimal      @db.Decimal(8, 6)
+  version               Int          @default(1)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+model Asset {
+  id                  String     @id @default(uuid()) @db.Uuid
+  symbol              String     @unique
+  name                String
+  assetClass          AssetClass
+  currency            String     @default("USD")
+  pricePrecision      Int        @default(4)
+  quantityPrecision   Int        @default(6)
+  isTradable          Boolean    @default(true)
+  initialPrice        Decimal    @db.Decimal(18, 4)
+  annualizedReturn    Decimal    @db.Decimal(8, 6)
+  annualizedVolTarget Decimal    @db.Decimal(8, 6)
+  equityBeta          Decimal    @db.Decimal(8, 6)
+  rateBeta            Decimal    @db.Decimal(8, 6)
+  createdAt           DateTime   @default(now())
+
+  positions    Position[]
+  marketPrices MarketPrice[]
+  tradeOrders  TradeOrder[]
+}
+
+model MarketPrice {
+  id              String   @id @default(uuid()) @db.Uuid
+  runId           String   @db.Uuid
+  periodIndex     Int
+  assetId         String   @db.Uuid
+  price           Decimal  @db.Decimal(18, 4)
+  monthlyReturn   Decimal  @db.Decimal(12, 8)
+  benchmarkReturn Decimal  @db.Decimal(12, 8)
+  createdAt       DateTime @default(now())
+
+  run   SimulationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  asset Asset         @relation(fields: [assetId], references: [id])
+
+  @@unique([runId, periodIndex, assetId])
+  @@index([runId, periodIndex])
+}
+
+model Portfolio {
+  id               String   @id @default(uuid()) @db.Uuid
+  clientId         String   @unique @db.Uuid
+  cashBalance      Decimal  @db.Decimal(18, 2)
+  totalValue       Decimal  @db.Decimal(18, 2)
+  costBasis        Decimal  @db.Decimal(18, 2)
+  accruedFees      Decimal  @db.Decimal(18, 2) @default(0)
+  peakValue        Decimal  @db.Decimal(18, 2)
+  currentDrawdown  Decimal  @db.Decimal(8, 6) @default(0)
+  lastValuedPeriod Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  client       Client              @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  positions    Position[]
+  tradeOrders  TradeOrder[]
+  transactions Transaction[]
+  snapshots    PortfolioSnapshot[]
+}
+
+model Position {
+  id           String   @id @default(uuid()) @db.Uuid
+  portfolioId  String   @db.Uuid
+  assetId      String   @db.Uuid
+  quantity     Decimal  @db.Decimal(18, 6)
+  avgCostBasis Decimal  @db.Decimal(18, 4)
+  marketValue  Decimal  @db.Decimal(18, 2)
+  weight       Decimal  @db.Decimal(8, 6)
+  updatedAt    DateTime @updatedAt
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  asset     Asset     @relation(fields: [assetId], references: [id])
+
+  @@unique([portfolioId, assetId])
+  @@index([portfolioId])
+}
+
+model PortfolioSnapshot {
+  id               String   @id @default(uuid()) @db.Uuid
+  runId            String   @db.Uuid
+  periodIndex      Int
+  clientId         String   @db.Uuid
+  portfolioId      String   @db.Uuid
+  nav              Decimal  @db.Decimal(18, 2)
+  cashBalance      Decimal  @db.Decimal(18, 2)
+  periodReturn     Decimal  @db.Decimal(12, 8)
+  cumulativeReturn Decimal  @db.Decimal(12, 8)
+  benchmarkCumRet  Decimal  @db.Decimal(12, 8)
+  drawdown         Decimal  @db.Decimal(8, 6)
+  hhiConcentration Decimal  @db.Decimal(8, 6)
+  createdAt        DateTime @default(now())
+
+  run       SimulationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  client    Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  portfolio Portfolio     @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, periodIndex, clientId])
+  @@index([runId, periodIndex])
+  @@index([clientId, periodIndex])
+}
+
+model SimulationRun {
+  id           String           @id @default(uuid()) @db.Uuid
+  name         String
+  seed         Int
+  status       SimulationStatus @default(CREATED)
+  currentPeriod Int             @default(0)
+  totalPeriods Int              @default(24)
+  config       Json
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  periods        SimulationPeriod[]
+  marketPrices   MarketPrice[]
+  tradeOrders    TradeOrder[]
+  transactions   Transaction[]
+  agentDecisions AgentDecision[]
+  auditEvents    AuditEvent[]
+  snapshots      PortfolioSnapshot[]
+
+  @@index([status])
+}
+
+model SimulationPeriod {
+  id           String       @id @default(uuid()) @db.Uuid
+  runId        String       @db.Uuid
+  periodIndex  Int
+  status       PeriodStatus @default(PENDING)
+  marketRegime String       @default("NORMAL")
+  processedAt  DateTime?
+  createdAt    DateTime     @default(now())
+
+  run SimulationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, periodIndex])
+}
+
+model AgentDecision {
+  id             String    @id @default(uuid()) @db.Uuid
+  runId          String    @db.Uuid
+  periodIndex    Int
+  clientId       String    @db.Uuid
+  agentType      AgentType
+  correlationId  String    @db.Uuid
+  inputSummary   Json
+  outputDecision Json
+  reasoning      String
+  status         String
+  createdAt      DateTime  @default(now())
+
+  run    SimulationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  client Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([runId, periodIndex, clientId])
+  @@index([correlationId])
+}
+
+model TradeOrder {
+  id               String      @id @default(uuid()) @db.Uuid
+  runId            String      @db.Uuid
+  periodIndex      Int
+  clientId         String      @db.Uuid
+  portfolioId      String      @db.Uuid
+  assetId          String      @db.Uuid
+  side             OrderSide
+  quantity         Decimal     @db.Decimal(18, 6)
+  estimatedPrice   Decimal     @db.Decimal(18, 4)
+  idempotencyKey   String      @unique
+  status           OrderStatus @default(PROPOSED)
+  rejectionReasons Json        @default("[]")
+  correlationId    String      @db.Uuid
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  run       SimulationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  client    Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  portfolio Portfolio     @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  asset     Asset         @relation(fields: [assetId], references: [id])
+  fill      TradeFill?
+
+  @@index([runId, periodIndex, clientId])
+  @@index([status])
+  @@index([correlationId])
+}
+
+model TradeFill {
+  id               String   @id @default(uuid()) @db.Uuid
+  orderId          String   @unique @db.Uuid
+  executedQuantity Decimal  @db.Decimal(18, 6)
+  executionPrice   Decimal  @db.Decimal(18, 4)
+  grossNotional    Decimal  @db.Decimal(18, 2)
+  fee              Decimal  @db.Decimal(18, 2)
+  slippageCost     Decimal  @db.Decimal(18, 2)
+  netAmount        Decimal  @db.Decimal(18, 2)
+  executedAt       DateTime @default(now())
+
+  order TradeOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Transaction {
+  id           String          @id @default(uuid()) @db.Uuid
+  portfolioId  String          @db.Uuid
+  clientId     String          @db.Uuid
+  runId        String?         @db.Uuid
+  periodIndex  Int             @default(0)
+  type         TransactionType
+  amount       Decimal         @db.Decimal(18, 2)
+  balanceAfter Decimal         @db.Decimal(18, 2)
+  referenceId  String
+  createdAt    DateTime        @default(now())
+
+  portfolio Portfolio      @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  client    Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  run       SimulationRun? @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioId, periodIndex])
+  @@index([clientId, createdAt])
+}
+
+model AuditEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  runId         String   @db.Uuid
+  periodIndex   Int
+  clientId      String?  @db.Uuid
+  actor         String
+  action        String
+  correlationId String   @db.Uuid
+  decision      String
+  reasonCodes   Json     @default("[]")
+  payload       Json     @default("{}")
+  createdAt     DateTime @default(now())
+
+  run    SimulationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  client Client?       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([runId, periodIndex])
+  @@index([clientId, createdAt])
+  @@index([correlationId])
+}
