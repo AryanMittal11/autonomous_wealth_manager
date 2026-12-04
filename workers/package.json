@@ -1,0 +1,21 @@
+{
+  "name": "@awm/worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/worker.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/worker.js",
+    "dev": "tsx src/worker.ts"
+  },
+  "dependencies": {
+    "@awm/agents": "workspace:*",
+    "@awm/database": "workspace:*",
+    "@awm/domain": "workspace:*",
+    "@awm/shared": "workspace:*",
+    "bullmq": "5.34.3",
+    "ioredis": "5.4.2"
+  }
+}

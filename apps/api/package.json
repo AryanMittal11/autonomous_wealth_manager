@@ -1,0 +1,26 @@
+{
+  "name": "@awm/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@awm/agents": "workspace:*",
+    "@awm/database": "workspace:*",
+    "@awm/domain": "workspace:*",
+    "@awm/financial-engine": "workspace:*",
+    "@awm/risk-engine": "workspace:*",
+    "@awm/shared": "workspace:*",
+    "@fastify/cors": "10.0.2",
+    "bullmq": "5.34.3",
+    "fastify": "5.2.1",
+    "ioredis": "5.4.2",
+    "zod": "3.24.2"
+  }
+}
