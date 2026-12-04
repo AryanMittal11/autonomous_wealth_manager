@@ -1,0 +1,31 @@
+{
+  "name": "autonomous-wealth-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hybrid multi-agent autonomous portfolio management platform (Yubi Engineering Challenge - Problem 5)",
+  "packageManager": "pnpm@9.10.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:invariants": "vitest run tests/invariants",
+    "test:concurrency": "vitest run tests/concurrency",
+    "test:e2e": "vitest run tests/e2e",
+    "db:generate": "pnpm --filter @awm/database db:generate",
+    "db:migrate": "pnpm --filter @awm/database db:migrate",
+    "db:push": "pnpm --filter @awm/database db:push",
+    "db:seed": "pnpm --filter @awm/database db:seed"
+  },
+  "devDependencies": {
+    "@types/node": "22.13.4",
+    "tsx": "4.19.3",
+    "typescript": "5.7.3",
+    "vitest": "3.0.5"
+  }
+}
