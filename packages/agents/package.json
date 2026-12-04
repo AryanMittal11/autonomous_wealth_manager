@@ -1,0 +1,29 @@
+{
+  "name": "@awm/agents",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@awm/compliance-engine": "workspace:*",
+    "@awm/database": "workspace:*",
+    "@awm/domain": "workspace:*",
+    "@awm/execution-engine": "workspace:*",
+    "@awm/financial-engine": "workspace:*",
+    "@awm/risk-engine": "workspace:*",
+    "@awm/shared": "workspace:*",
+    "@awm/simulation-engine": "workspace:*",
+    "decimal.js": "10.5.0"
+  }
+}

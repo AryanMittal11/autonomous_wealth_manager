@@ -21,6 +21,51 @@ importers:
         specifier: 3.0.5
         version: 3.0.5(@types/node@22.13.4)(tsx@4.19.3)
 
+  packages/agents:
+    dependencies:
+      '@awm/compliance-engine':
+        specifier: workspace:*
+        version: link:../compliance-engine
+      '@awm/database':
+        specifier: workspace:*
+        version: link:../database
+      '@awm/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@awm/execution-engine':
+        specifier: workspace:*
+        version: link:../execution-engine
+      '@awm/financial-engine':
+        specifier: workspace:*
+        version: link:../financial-engine
+      '@awm/risk-engine':
+        specifier: workspace:*
+        version: link:../risk-engine
+      '@awm/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@awm/simulation-engine':
+        specifier: workspace:*
+        version: link:../simulation-engine
+      decimal.js:
+        specifier: 10.5.0
+        version: 10.5.0
+
+  packages/compliance-engine:
+    dependencies:
+      '@awm/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@awm/financial-engine':
+        specifier: workspace:*
+        version: link:../financial-engine
+      '@awm/shared':
+        specifier: workspace:*
+        version: link:../shared
+      decimal.js:
+        specifier: 10.5.0
+        version: 10.5.0
+
   packages/database:
     dependencies:
       '@awm/domain':
@@ -49,8 +94,65 @@ importers:
         specifier: 3.24.2
         version: 3.24.2
 
+  packages/execution-engine:
+    dependencies:
+      '@awm/database':
+        specifier: workspace:*
+        version: link:../database
+      '@awm/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@awm/financial-engine':
+        specifier: workspace:*
+        version: link:../financial-engine
+      '@awm/shared':
+        specifier: workspace:*
+        version: link:../shared
+      decimal.js:
+        specifier: 10.5.0
+        version: 10.5.0
+
+  packages/financial-engine:
+    dependencies:
+      '@awm/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@awm/shared':
+        specifier: workspace:*
+        version: link:../shared
+      decimal.js:
+        specifier: 10.5.0
+        version: 10.5.0
+
+  packages/risk-engine:
+    dependencies:
+      '@awm/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@awm/financial-engine':
+        specifier: workspace:*
+        version: link:../financial-engine
+      '@awm/shared':
+        specifier: workspace:*
+        version: link:../shared
+      decimal.js:
+        specifier: 10.5.0
+        version: 10.5.0
+
   packages/shared:
     dependencies:
+      decimal.js:
+        specifier: 10.5.0
+        version: 10.5.0
+
+  packages/simulation-engine:
+    dependencies:
+      '@awm/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@awm/shared':
+        specifier: workspace:*
+        version: link:../shared
       decimal.js:
         specifier: 10.5.0
         version: 10.5.0
