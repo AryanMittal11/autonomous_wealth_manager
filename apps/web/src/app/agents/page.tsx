@@ -37,7 +37,7 @@ export default function AgentsPage() {
           <select
             value={agentFilter}
             onChange={(e) => setAgentFilter(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-100"
+            className="rounded-full border border-white/10 bg-[#131317] px-4 py-2 text-sm text-white focus:border-[#c8f542] focus:outline-none"
           >
             <option value="">All Agents</option>
             <option value="MARKET_ANALYSIS">Market Analysis</option>
@@ -48,30 +48,30 @@ export default function AgentsPage() {
         }
       />
 
-      <div className="space-y-3">
+      <div className="space-y-3.5">
         {decisions.length === 0 ? (
-          <Card className="text-sm text-slate-400">
+          <Card className="text-sm text-zinc-400">
             No agent decisions recorded yet. Start or step a simulation run.
           </Card>
         ) : (
           decisions.map((d) => (
-            <Card key={d.id} className="p-4">
+            <Card key={d.id} className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   <Badge variant="info">{d.agentType}</Badge>
-                  <span className="text-sm font-medium text-slate-200">
+                  <span className="text-sm font-bold text-white">
                     {d.client.code} ({d.client.riskProfile})
                   </span>
-                  <span className="text-xs text-slate-400">
-                    Period {d.periodIndex}
+                  <span className="text-xs font-mono text-zinc-400">
+                    M{d.periodIndex}
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-slate-500">
+                <span className="font-mono text-[11px] text-zinc-500">
                   corr: {d.correlationId.slice(0, 8)}
                 </span>
               </div>
-              <p className="mt-2 text-sm text-slate-300">{d.reasoning}</p>
-              <pre className="mt-2 overflow-x-auto rounded bg-slate-950/70 p-2 text-[11px] text-slate-400">
+              <p className="mt-2.5 text-sm text-zinc-200">{d.reasoning}</p>
+              <pre className="mt-3 overflow-x-auto rounded-xl border border-white/[0.06] bg-[#09090c] p-3 font-mono text-[11px] text-zinc-400">
                 {JSON.stringify(d.outputDecision)}
               </pre>
             </Card>

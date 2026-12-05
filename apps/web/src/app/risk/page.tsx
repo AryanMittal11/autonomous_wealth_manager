@@ -49,16 +49,16 @@ export default function RiskPage() {
         subtitle="Portfolio concentration (HHI), asset-class exposure, liquidity buffers, and drawdown circuit breakers"
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <KpiCard
           label="Active Risk Alerts"
           value={data ? String(data.alerts.length) : "—"}
-          tone={data && data.alerts.length > 0 ? "warning" : "positive"}
+          variant="lime"
         />
         <KpiCard
           label="Circuit Breakers Triggered"
           value={String(circuitBreakers)}
-          tone={circuitBreakers > 0 ? "warning" : "positive"}
+          variant="violet"
         />
         <KpiCard
           label="Blocked Proposals"
@@ -68,41 +68,41 @@ export default function RiskPage() {
       </div>
 
       <Card className="mt-6 overflow-x-auto p-0">
-        <div className="border-b border-slate-800 px-4 py-3 text-sm font-medium">
+        <div className="border-b border-white/[0.07] px-6 py-4 text-sm font-bold text-white">
           Client Risk Exposure Matrix
         </div>
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-900/70 text-slate-400">
+          <thead className="bg-white/[0.02] text-zinc-400">
             <tr>
-              <th className="px-4 py-2">Client</th>
-              <th className="px-4 py-2">Profile</th>
-              <th className="px-4 py-2 text-right">HHI</th>
-              <th className="px-4 py-2 text-right">Max Asset</th>
-              <th className="px-4 py-2 text-right">Liquidity</th>
-              <th className="px-4 py-2 text-right">Drawdown</th>
-              <th className="px-4 py-2">Status</th>
+              <th className="px-6 py-3">Client</th>
+              <th className="px-4 py-3">Profile</th>
+              <th className="px-4 py-3 text-right">HHI</th>
+              <th className="px-4 py-3 text-right">Max Asset</th>
+              <th className="px-4 py-3 text-right">Liquidity</th>
+              <th className="px-4 py-3 text-right">Drawdown</th>
+              <th className="px-6 py-3">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70">
+          <tbody className="divide-y divide-white/[0.05]">
             {(data?.clientRisk ?? []).map((c) => (
-              <tr key={c.clientCode}>
-                <td className="px-4 py-2 font-medium">
+              <tr key={c.clientCode} className="hover:bg-white/[0.03]">
+                <td className="px-6 py-3 font-semibold text-white">
                   {c.clientCode} — {c.clientName}
                 </td>
-                <td className="px-4 py-2">{c.riskProfile}</td>
-                <td className="px-4 py-2 text-right tabular-nums">
+                <td className="px-4 py-3 text-zinc-300">{c.riskProfile}</td>
+                <td className="px-4 py-3 text-right font-mono tabular-nums">
                   {c.hhiConcentration.toFixed(3)}
                 </td>
-                <td className="px-4 py-2 text-right tabular-nums">
+                <td className="px-4 py-3 text-right font-mono tabular-nums">
                   {(c.maxSingleAssetWeight * 100).toFixed(1)}%
                 </td>
-                <td className="px-4 py-2 text-right tabular-nums">
+                <td className="px-4 py-3 text-right font-mono tabular-nums">
                   {(c.liquidityRatio * 100).toFixed(1)}%
                 </td>
-                <td className="px-4 py-2 text-right tabular-nums">
+                <td className="px-4 py-3 text-right font-mono tabular-nums text-amber-300">
                   {fmtPct(-c.currentDrawdown)}
                 </td>
-                <td className="px-4 py-2">
+                <td className="px-6 py-3">
                   <Badge
                     variant={
                       c.recommendation === "PROCEED"

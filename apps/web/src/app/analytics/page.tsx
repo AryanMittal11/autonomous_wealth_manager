@@ -49,11 +49,11 @@ export default function AnalyticsPage() {
         subtitle="Aggregate asset class allocation, benchmark comparison, drawdown profile, and risk-adjusted metrics"
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <KpiCard
           label="Max Drawdown"
           value={data ? fmtPct(-data.metrics.maxDrawdown) : "—"}
-          tone="warning"
+          variant="violet"
         />
         <KpiCard
           label="Annualized Volatility"
@@ -70,44 +70,45 @@ export default function AnalyticsPage() {
               ? data.metrics.sharpeRatio.toFixed(2)
               : "N/A (<3 periods)"
           }
-          tone="positive"
+          variant="lime"
         />
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card>
-          <div className="mb-4 text-sm font-medium text-slate-200">
+          <div className="mb-4 text-sm font-bold text-white">
             Cumulative Return vs 60/40 Benchmark
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data?.series ?? []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="periodIndex" stroke="#64748b" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                <XAxis dataKey="periodIndex" stroke="#71717a" fontSize={11} tickFormatter={(v) => `M${v}`} />
                 <YAxis
-                  stroke="#64748b"
-                  fontSize={12}
+                  stroke="#71717a"
+                  fontSize={11}
                   tickFormatter={(v) => `${(Number(v) * 100).toFixed(1)}%`}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
+                    backgroundColor: "#131317",
+                    borderColor: "rgba(255,255,255,0.12)",
+                    borderRadius: "14px",
                   }}
                   formatter={(v: number) => fmtPct(v)}
                 />
                 <Line
                   type="monotone"
                   dataKey="cumulativeReturn"
-                  stroke="#3b82f6"
-                  strokeWidth={2}
+                  stroke="#c8f542"
+                  strokeWidth={2.5}
                   dot={false}
                   name="Portfolio"
                 />
                 <Line
                   type="monotone"
                   dataKey="benchmarkCumRet"
-                  stroke="#94a3b8"
+                  stroke="#71717a"
                   strokeDasharray="4 4"
                   dot={false}
                   name="Benchmark"
@@ -118,60 +119,68 @@ export default function AnalyticsPage() {
         </Card>
 
         <Card>
-          <div className="mb-4 text-sm font-medium text-slate-200">
+          <div className="mb-4 text-sm font-bold text-white">
             Aggregate Asset Allocation (USD)
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data?.assetAllocation ?? []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="assetClass" stroke="#64748b" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                <XAxis dataKey="assetClass" stroke="#71717a" fontSize={11} />
                 <YAxis
-                  stroke="#64748b"
-                  fontSize={12}
+                  stroke="#71717a"
+                  fontSize={11}
                   tickFormatter={(v) => `$${(Number(v) / 1e6).toFixed(1)}M`}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
+                    backgroundColor: "#131317",
+                    borderColor: "rgba(255,255,255,0.12)",
+                    borderRadius: "14px",
                   }}
                   formatter={(v: number) => fmtUsd(v)}
                 />
-                <Bar dataKey="value" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="value" fill="#c8f542" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
       </div>
 
-      <Card className="mt-6">
-        <div className="mb-4 text-sm font-medium text-slate-200">
+      <Card className="mt-5">
+        <div className="mb-4 text-sm font-bold text-white">
           Average Portfolio Drawdown Trajectory
         </div>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data?.series ?? []}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="periodIndex" stroke="#64748b" fontSize={12} />
+              <defs>
+                <linearGradient id="ddGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#6c47ff" stopOpacity={0.45} />
+                  <stop offset="100%" stopColor="#6c47ff" stopOpacity={0.0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+              <XAxis dataKey="periodIndex" stroke="#71717a" fontSize={11} tickFormatter={(v) => `M${v}`} />
               <YAxis
-                stroke="#64748b"
-                fontSize={12}
+                stroke="#71717a"
+                fontSize={11}
                 tickFormatter={(v) => `${(Number(v) * 100).toFixed(1)}%`}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#0f172a",
-                  borderColor: "#334155",
+                  backgroundColor: "#131317",
+                  borderColor: "rgba(255,255,255,0.12)",
+                  borderRadius: "14px",
                 }}
                 formatter={(v: number) => fmtPct(-v)}
               />
               <Area
                 type="monotone"
                 dataKey="drawdown"
-                stroke="#f59e0b"
-                fill="#f59e0b"
-                fillOpacity={0.2}
+                stroke="#6c47ff"
+                strokeWidth={2.5}
+                fill="url(#ddGrad)"
                 name="Drawdown"
               />
             </AreaChart>

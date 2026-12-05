@@ -2,18 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  ArrowRight,
-  Bot,
-  CheckCircle2,
-  Database,
-  DollarSign,
-  PlayCircle,
-  ShieldAlert,
-  ShieldCheck,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import { ArrowRight, PlayCircle, ShieldCheck } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -27,7 +16,7 @@ import {
 } from "recharts";
 import { apiFetch } from "@/lib/api";
 import { fmtPct, fmtUsd } from "@/lib/format";
-import { Badge, Card, KpiCard } from "@/components/ui";
+import { Card } from "@/components/ui";
 
 interface OverviewData {
   totalAum: number;
@@ -53,6 +42,13 @@ interface OverviewData {
   }>;
 }
 
+function fmtCompactMillions(val: number): string {
+  if (val >= 1_000_000) {
+    return `$${(val / 1_000_000).toFixed(2)}M`;
+  }
+  return fmtUsd(val);
+}
+
 export default function OverviewPage() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,255 +68,186 @@ export default function OverviewPage() {
     return () => clearInterval(timer);
   }, []);
 
-  const progressPct = data?.simulation
-    ? Math.round((data.simulation.currentPeriod / data.simulation.totalPeriods) * 100)
-    : 0;
+  const currentPeriod = data?.simulation?.currentPeriod ?? 0;
+  const totalPeriods = data?.simulation?.totalPeriods ?? 24;
 
   return (
-    <div className="space-y-6">
-      {/* Hero Banner — Immediate First-Glance Clarity */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-br from-[#0f172a] via-[#0b1222] to-[#08101e] p-6 shadow-xl">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="max-w-2xl space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="info">Yubi Problem 5 • Hybrid Multi-Agent Core</Badge>
-              {data?.simulation ? (
-                <Badge
-                  variant={
-                    data.simulation.status === "COMPLETED"
-                      ? "success"
-                      : data.simulation.status === "RUNNING"
-                        ? "info"
-                        : "warning"
-                  }
-                >
-                  {data.simulation.status} • Month {data.simulation.currentPeriod}/
-                  {data.simulation.totalPeriods} ({progressPct}%)
-                </Badge>
-              ) : (
-                <Badge>Ready to Simulate</Badge>
-              )}
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Autonomous Portfolio Management Command Center
-            </h1>
-            <p className="text-sm leading-relaxed text-slate-300">
-              Manages <span className="font-semibold text-white">50 isolated client portfolios</span>{" "}
-              over a <span className="font-semibold text-white">24-month horizon</span>. Specialized
-              agents propose allocations while deterministic Risk &amp; Compliance engines enforce
-              every client policy with zero executed breaches.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/simulation"
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-500"
-            >
-              <PlayCircle className="h-4 w-4" />
-              Simulation Control
-            </Link>
-            <Link
-              href="/clients"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-slate-700"
-            >
-              Explore 50 Clients
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-
-        {/* 3-Stage Architecture Strip */}
-        <div className="mt-6 grid grid-cols-1 gap-3 border-t border-slate-800/80 pt-5 md:grid-cols-3">
-          <div className="flex items-start gap-3 rounded-xl border border-slate-800/60 bg-slate-900/40 p-3.5">
-            <div className="rounded-lg bg-blue-500/15 p-2 text-blue-400">
-              <Bot className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-slate-100">
-                1. Multi-Agent Proposal
-              </div>
-              <div className="mt-0.5 text-[11px] text-slate-400">
-                Market Analysis &amp; Portfolio Manager compute drift-triggered target weights.
-              </div>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 rounded-xl border border-slate-800/60 bg-slate-900/40 p-3.5">
-            <div className="rounded-lg bg-emerald-500/15 p-2 text-emerald-400">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-slate-100">
-                2. Deterministic Compliance Gate
-              </div>
-              <div className="mt-0.5 text-[11px] text-slate-400">
-                Validates post-batch weights, liquidity reserves &amp; restricted symbols.
-              </div>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 rounded-xl border border-slate-800/60 bg-slate-900/40 p-3.5">
-            <div className="rounded-lg bg-purple-500/15 p-2 text-purple-400">
-              <Database className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-slate-100">
-                3. Row-Locked Atomic Ledger
-              </div>
-              <div className="mt-0.5 text-[11px] text-slate-400">
-                PostgreSQL <code className="text-slate-300">FOR UPDATE</code> guarantees zero
-                overspending or duplicate fills.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
+    <div className="space-y-5">
       {error ? (
         <Card className="border-rose-500/40 bg-rose-950/20 text-sm text-rose-300">
           {error}
         </Card>
       ) : null}
 
-      {/* KPI Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <KpiCard
-          label="Total AUM"
-          value={data ? fmtUsd(data.totalAum) : "—"}
-          sub={
-            data
-              ? `Initial: ${fmtUsd(data.totalStartingCapital)}`
-              : "Loading..."
-          }
-          icon={<DollarSign className="h-4 w-4" />}
-        />
-        <KpiCard
-          label="Active Clients"
-          value={data ? String(data.activeClients) : "—"}
-          sub="Isolated portfolios"
-          icon={<Users className="h-4 w-4" />}
-        />
-        <KpiCard
-          label="Aggregate Return"
-          value={data ? fmtPct(data.aggregateReturn) : "—"}
-          tone={
-            data && data.aggregateReturn >= 0 ? "positive" : "negative"
-          }
-          sub="Net of fees & slippage"
-          icon={<TrendingUp className="h-4 w-4" />}
-        />
-        <KpiCard
-          label="Executed Trades"
-          value={data ? String(data.executedTrades) : "—"}
-          sub="All-or-nothing fills"
-          icon={<CheckCircle2 className="h-4 w-4" />}
-        />
-        <KpiCard
-          label="Blocked Proposals"
-          value={data ? String(data.rejectedTrades) : "—"}
-          tone="warning"
-          sub="Stopped pre-execution"
-          icon={<ShieldAlert className="h-4 w-4" />}
-        />
-        <KpiCard
-          label="Compliance Breaches"
-          value={data ? String(data.complianceBreaches) : "—"}
-          tone={
-            data && data.complianceBreaches === 0 ? "positive" : "negative"
-          }
-          sub="Invariant target: 0"
-          icon={<ShieldCheck className="h-4 w-4" />}
-        />
-      </div>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <div className="text-sm font-semibold text-slate-100">
-                Aggregate AUM Trajectory
-              </div>
-              <div className="text-xs text-slate-400">
-                Combined valuation across all 50 client accounts
-              </div>
+      {/* Row 1: Signature Acid-Lime AUM Hero + Electric-Violet Compliance Card */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <Card
+          variant="lime"
+          className="flex flex-col justify-between lg:col-span-8 min-h-[240px]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs font-bold tracking-wide text-zinc-900">
+              Total AUM · {data ? `${data.activeClients} isolated portfolios` : "Loading..."}
             </div>
-            <Badge variant="info">24 Months</Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/simulation"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#09090b] px-3.5 py-1.5 text-xs font-semibold text-[#c8f542] transition hover:opacity-90"
+              >
+                <PlayCircle className="h-3.5 w-3.5" />
+                Simulation
+              </Link>
+              <Link
+                href="/clients"
+                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-900/25 bg-black/5 px-3.5 py-1.5 text-xs font-semibold text-zinc-900 transition hover:bg-black/10"
+              >
+                Explore Clients
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data?.equityCurve ?? []}>
-                <defs>
-                  <linearGradient id="aumGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis
-                  dataKey="periodIndex"
-                  stroke="#64748b"
-                  fontSize={12}
-                  tickFormatter={(v) => `M${v}`}
-                />
-                <YAxis
-                  stroke="#64748b"
-                  fontSize={12}
-                  tickFormatter={(v) => `$${(Number(v) / 1e6).toFixed(1)}M`}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
-                    borderRadius: "10px",
-                  }}
-                  labelFormatter={(v) => `Month ${v}`}
-                  formatter={(v: number) => [fmtUsd(v), "Total AUM"]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="totalAum"
-                  stroke="#3b82f6"
-                  strokeWidth={2}
-                  fill="url(#aumGrad)"
-                  name="Total AUM"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+
+          <div className="my-4 text-5xl font-black tracking-tighter tabular-nums text-[#09090b] sm:text-7xl">
+            {data ? fmtCompactMillions(data.totalAum) : "—"}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-zinc-900">
+            <span>
+              Started at{" "}
+              {data ? fmtCompactMillions(data.totalStartingCapital) : "—"} (
+              {data ? fmtUsd(data.totalAum) : "—"})
+            </span>
+            <span className="font-bold">
+              {data ? fmtPct(data.aggregateReturn) : "—"} net of fees &amp; slippage
+            </span>
           </div>
         </Card>
 
-        <Card>
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <div className="text-sm font-semibold text-slate-100">
-                Portfolio Return vs 60/40 Benchmark
-              </div>
-              <div className="text-xs text-slate-400">
-                Cumulative net return across market &amp; stress regimes
-              </div>
+        <Card
+          variant="violet"
+          className="flex flex-col justify-between lg:col-span-4 min-h-[240px]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold tracking-wide text-violet-100">
+              Compliance breaches
+            </span>
+            <Link
+              href="/compliance"
+              className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-white/25"
+            >
+              Ledger →
+            </Link>
+          </div>
+
+          <div className="my-4 text-6xl font-black tracking-tighter tabular-nums text-white sm:text-7xl">
+            {data ? data.complianceBreaches : "—"}
+          </div>
+
+          <div className="flex items-center gap-2 text-xs font-medium text-violet-100">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            <span>
+              Across {currentPeriod} of {totalPeriods} months · Seed{" "}
+              {data?.simulation?.seed ?? 20260101} ·{" "}
+              {data?.simulation?.status ?? "READY"}
+            </span>
+          </div>
+        </Card>
+      </div>
+
+      {/* Row 2: Executed Trades + Blocked Proposals + Propose -> Gate -> Settle */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
+        <Card className="flex flex-col justify-between md:col-span-3">
+          <div className="text-xs font-medium text-zinc-400">Executed trades</div>
+          <div className="mt-4 font-mono text-4xl font-extrabold tracking-tight tabular-nums text-white">
+            {data ? data.executedTrades.toLocaleString() : "—"}
+          </div>
+          <div className="mt-2 text-[11px] text-zinc-500">
+            All-or-nothing atomic fills
+          </div>
+        </Card>
+
+        <Card className="flex flex-col justify-between md:col-span-3">
+          <div className="text-xs font-medium text-zinc-400">Blocked proposals</div>
+          <div className="mt-4 font-mono text-4xl font-extrabold tracking-tight tabular-nums text-white">
+            {data ? data.rejectedTrades.toLocaleString() : "—"}
+          </div>
+          <div className="mt-2 text-[11px] text-zinc-500">
+            Rejected pre-execution
+          </div>
+        </Card>
+
+        <Card
+          variant="cream"
+          className="flex items-center justify-between gap-4 md:col-span-6"
+        >
+          <div>
+            <div className="text-base font-extrabold text-[#09090b]">Propose</div>
+            <div className="mt-0.5 text-xs font-medium text-zinc-600">
+              Multi-agent
             </div>
-            <Badge variant="success">Live Telemetry</Badge>
+          </div>
+          <span className="animate-arrow text-xl font-bold text-zinc-800">→</span>
+          <div>
+            <div className="text-base font-extrabold text-[#09090b]">Gate</div>
+            <div className="mt-0.5 text-xs font-medium text-zinc-600">
+              Deterministic risk
+            </div>
+          </div>
+          <span className="animate-arrow text-xl font-bold text-zinc-800">→</span>
+          <div>
+            <div className="text-base font-extrabold text-[#09090b]">Settle</div>
+            <div className="mt-0.5 text-xs font-medium text-zinc-600">
+              Atomic, PostgreSQL
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Row 3: Charts */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <Card className="lg:col-span-7">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-sm font-bold text-white">
+              Portfolio vs 60/40 benchmark
+            </div>
+            <div className="flex items-center gap-4 text-xs font-medium">
+              <span className="flex items-center gap-1.5 text-[#c8f542]">
+                <span className="h-0.5 w-4 bg-[#c8f542]" /> Portfolio
+              </span>
+              <span className="flex items-center gap-1.5 text-zinc-400">
+                <span className="h-0.5 w-4 border-t border-dashed border-zinc-400" />{" "}
+                Benchmark
+              </span>
+            </div>
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data?.equityCurve ?? []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="rgba(255,255,255,0.06)"
+                  vertical={false}
+                />
                 <XAxis
                   dataKey="periodIndex"
-                  stroke="#64748b"
-                  fontSize={12}
+                  stroke="#71717a"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
                   tickFormatter={(v) => `M${v}`}
                 />
                 <YAxis
-                  stroke="#64748b"
-                  fontSize={12}
-                  tickFormatter={(v) => `${(Number(v) * 100).toFixed(1)}%`}
+                  stroke="#71717a"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v) => `${(Number(v) * 100).toFixed(0)}%`}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
-                    borderRadius: "10px",
+                    backgroundColor: "#131317",
+                    borderColor: "rgba(255,255,255,0.12)",
+                    borderRadius: "14px",
                   }}
                   labelFormatter={(v) => `Month ${v}`}
                   formatter={(v: number) => fmtPct(v)}
@@ -328,21 +255,79 @@ export default function OverviewPage() {
                 <Line
                   type="monotone"
                   dataKey="aggregateReturn"
-                  stroke="#10b981"
-                  strokeWidth={2.5}
+                  stroke="#c8f542"
+                  strokeWidth={2.75}
                   dot={false}
-                  name="AWM Aggregate"
+                  name="Portfolio"
                 />
                 <Line
                   type="monotone"
                   dataKey="benchmarkReturn"
-                  stroke="#94a3b8"
+                  stroke="#71717a"
                   strokeWidth={1.75}
-                  strokeDasharray="4 4"
+                  strokeDasharray="5 5"
                   dot={false}
-                  name="60/40 Benchmark"
+                  name="Benchmark"
                 />
               </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-5">
+          <div className="mb-5 flex items-center justify-between">
+            <div className="text-sm font-bold text-white">
+              Aggregate AUM trajectory
+            </div>
+            <span className="text-xs font-semibold text-[#6c47ff]">USD</span>
+          </div>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data?.equityCurve ?? []}>
+                <defs>
+                  <linearGradient id="limeAumGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#6c47ff" stopOpacity={0.45} />
+                    <stop offset="100%" stopColor="#6c47ff" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="rgba(255,255,255,0.06)"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="periodIndex"
+                  stroke="#71717a"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v) => `M${v}`}
+                />
+                <YAxis
+                  stroke="#71717a"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v) => `$${(Number(v) / 1e6).toFixed(1)}M`}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#131317",
+                    borderColor: "rgba(255,255,255,0.12)",
+                    borderRadius: "14px",
+                  }}
+                  labelFormatter={(v) => `Month ${v}`}
+                  formatter={(v: number) => [fmtUsd(v), "Total AUM"]}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="totalAum"
+                  stroke="#6c47ff"
+                  strokeWidth={2.5}
+                  fill="url(#limeAumGrad)"
+                  name="Total AUM"
+                />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </Card>

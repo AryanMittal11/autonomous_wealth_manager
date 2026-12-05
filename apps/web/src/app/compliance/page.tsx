@@ -73,11 +73,11 @@ export default function CompliancePage() {
         title="Compliance Center"
         subtitle="Deterministic policy gate ledger, blocked order reasons, and immutable audit trail"
         actions={
-          <div className="flex gap-2">
+          <div className="flex gap-2.5">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-100"
+              className="rounded-full border border-white/10 bg-[#131317] px-4 py-2 text-sm text-white focus:border-[#c8f542] focus:outline-none"
             >
               <option value="">All Statuses</option>
               <option value="EXECUTED">Executed</option>
@@ -86,7 +86,7 @@ export default function CompliancePage() {
             </select>
             <button
               onClick={exportCsv}
-              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-700"
+              className="rounded-full bg-[#c8f542] px-4 py-2 text-xs font-bold text-[#09090b] transition hover:opacity-90"
             >
               Export CSV
             </button>
@@ -95,36 +95,36 @@ export default function CompliancePage() {
       />
 
       <Card className="overflow-x-auto p-0">
-        <div className="border-b border-slate-800 px-4 py-3 text-sm font-medium">
+        <div className="border-b border-white/[0.07] px-6 py-4 text-sm font-bold text-white">
           Order Compliance Log
         </div>
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-900/70 text-slate-400">
+          <thead className="bg-white/[0.02] text-zinc-400">
             <tr>
-              <th className="px-4 py-2">Period</th>
-              <th className="px-4 py-2">Client</th>
-              <th className="px-4 py-2">Side</th>
-              <th className="px-4 py-2">Symbol</th>
-              <th className="px-4 py-2 text-right">Qty</th>
-              <th className="px-4 py-2 text-right">Fee</th>
-              <th className="px-4 py-2">Status</th>
-              <th className="px-4 py-2">Reason Codes</th>
+              <th className="px-6 py-3">Period</th>
+              <th className="px-4 py-3">Client</th>
+              <th className="px-4 py-3">Side</th>
+              <th className="px-4 py-3">Symbol</th>
+              <th className="px-4 py-3 text-right">Qty</th>
+              <th className="px-4 py-3 text-right">Fee</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-6 py-3">Reason Codes</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70">
+          <tbody className="divide-y divide-white/[0.05]">
             {(data?.orders ?? []).map((o) => (
-              <tr key={o.id}>
-                <td className="px-4 py-2">P{o.periodIndex}</td>
-                <td className="px-4 py-2 font-medium">{o.client.code}</td>
-                <td className="px-4 py-2">{o.side}</td>
-                <td className="px-4 py-2">{o.asset.symbol}</td>
-                <td className="px-4 py-2 text-right tabular-nums">
+              <tr key={o.id} className="hover:bg-white/[0.03]">
+                <td className="px-6 py-3 font-mono">M{o.periodIndex}</td>
+                <td className="px-4 py-3 font-semibold text-white">{o.client.code}</td>
+                <td className="px-4 py-3">{o.side}</td>
+                <td className="px-4 py-3 text-zinc-200">{o.asset.symbol}</td>
+                <td className="px-4 py-3 text-right font-mono tabular-nums">
                   {Number(o.quantity).toFixed(4)}
                 </td>
-                <td className="px-4 py-2 text-right tabular-nums">
+                <td className="px-4 py-3 text-right font-mono tabular-nums">
                   {o.fill ? fmtUsd(o.fill.fee) : "—"}
                 </td>
-                <td className="px-4 py-2">
+                <td className="px-4 py-3">
                   <Badge
                     variant={
                       o.status === "EXECUTED"
@@ -137,7 +137,7 @@ export default function CompliancePage() {
                     {o.status}
                   </Badge>
                 </td>
-                <td className="px-4 py-2 text-slate-400">
+                <td className="px-6 py-3 font-mono text-zinc-400">
                   {o.rejectionReasons.length > 0
                     ? o.rejectionReasons.join(", ")
                     : "APPROVED"}

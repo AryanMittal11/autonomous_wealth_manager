@@ -51,19 +51,19 @@ export default function ClientsPage() {
         actions={
           <div className="flex flex-wrap gap-2.5">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+              <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-zinc-500" />
               <input
                 type="text"
                 placeholder="Search code or name..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="rounded-xl border border-slate-700/80 bg-slate-900/90 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                className="rounded-full border border-white/10 bg-[#131317] py-2 pl-10 pr-4 text-sm text-white placeholder:text-zinc-500 focus:border-[#c8f542] focus:outline-none"
               />
             </div>
             <select
               value={riskFilter}
               onChange={(e) => setRiskFilter(e.target.value)}
-              className="rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-sm text-slate-100 focus:border-blue-500 focus:outline-none"
+              className="rounded-full border border-white/10 bg-[#131317] px-4 py-2 text-sm text-white focus:border-[#c8f542] focus:outline-none"
             >
               <option value="">All Risk Profiles</option>
               <option value="CONSERVATIVE">Conservative</option>
@@ -84,28 +84,28 @@ export default function ClientsPage() {
 
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-800/80 bg-slate-900/80 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <thead className="border-b border-white/[0.07] bg-white/[0.02] text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
             <tr>
-              <th className="px-5 py-3.5">Client</th>
-              <th className="px-4 py-3.5">Risk Profile</th>
-              <th className="px-4 py-3.5">Objective</th>
-              <th className="px-4 py-3.5 text-right">Portfolio NAV</th>
-              <th className="px-4 py-3.5 text-right">Cash</th>
-              <th className="px-4 py-3.5 text-right">Return</th>
-              <th className="px-4 py-3.5 text-right">Drawdown</th>
-              <th className="px-5 py-3.5">Policy Restrictions</th>
+              <th className="px-6 py-4">Client</th>
+              <th className="px-4 py-4">Risk Profile</th>
+              <th className="px-4 py-4">Objective</th>
+              <th className="px-4 py-4 text-right">Portfolio NAV</th>
+              <th className="px-4 py-4 text-right">Cash</th>
+              <th className="px-4 py-4 text-right">Return</th>
+              <th className="px-4 py-4 text-right">Drawdown</th>
+              <th className="px-6 py-4">Restrictions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/60">
+          <tbody className="divide-y divide-white/[0.05]">
             {clients.map((c) => (
               <tr
                 key={c.id}
-                className="transition-colors hover:bg-slate-800/40"
+                className="transition-colors hover:bg-white/[0.03]"
               >
-                <td className="px-5 py-3.5">
+                <td className="px-6 py-3.5">
                   <Link
                     href={`/clients/${c.id}`}
-                    className="font-semibold text-blue-400 hover:text-blue-300 hover:underline"
+                    className="font-semibold text-[#c8f542] hover:underline"
                   >
                     {c.code} — {c.name}
                   </Link>
@@ -113,28 +113,28 @@ export default function ClientsPage() {
                 <td className="px-4 py-3.5">
                   <Badge variant="info">{c.riskProfile}</Badge>
                 </td>
-                <td className="px-4 py-3.5 text-xs text-slate-300">
+                <td className="px-4 py-3.5 text-xs text-zinc-300">
                   {c.investmentObjective.replace(/_/g, " ")}
                 </td>
-                <td className="px-4 py-3.5 text-right font-semibold tabular-nums text-slate-100">
+                <td className="px-4 py-3.5 text-right font-mono font-semibold tabular-nums text-white">
                   {fmtUsd(c.portfolioValue)}
                 </td>
-                <td className="px-4 py-3.5 text-right tabular-nums text-slate-300">
+                <td className="px-4 py-3.5 text-right font-mono tabular-nums text-zinc-300">
                   {fmtUsd(c.cashBalance)}
                 </td>
                 <td
-                  className={`px-4 py-3.5 text-right font-semibold tabular-nums ${
+                  className={`px-4 py-3.5 text-right font-mono font-semibold tabular-nums ${
                     c.cumulativeReturn >= 0
-                      ? "text-emerald-400"
+                      ? "text-[#c8f542]"
                       : "text-rose-400"
                   }`}
                 >
                   {fmtPct(c.cumulativeReturn)}
                 </td>
-                <td className="px-4 py-3.5 text-right tabular-nums text-amber-300">
+                <td className="px-4 py-3.5 text-right font-mono tabular-nums text-amber-300">
                   {fmtPct(-c.currentDrawdown)}
                 </td>
-                <td className="px-5 py-3.5 text-xs text-slate-400">
+                <td className="px-6 py-3.5 text-xs text-zinc-400">
                   {c.restrictedSymbols.length > 0
                     ? c.restrictedSymbols.join(", ")
                     : "None"}
