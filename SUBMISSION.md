@@ -3,7 +3,7 @@
 **Candidate Name:** Aryan 
 **Institution & Roll Identifier:** VIT Bhopal University | 23BSA10041  
 **GitHub Repository:** https://github.com/AryanMittal11/autonomous_wealth_manager  
-**Target Commit Hash:** ``
+**Target Commit Hash:** `2530e195b0d650f01c15056676e14511cc1b7fe3`
 
 ## 1. Problem Definition
 
