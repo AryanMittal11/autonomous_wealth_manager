@@ -193,3 +193,53 @@ Clean `docker compose down -v && docker compose up -d --build` verified: `postgr
 ## 19. Final Readiness Recommendation
 
 **READY WITH MINOR ISSUES** — All mandatory financial, compliance, concurrency, multi-agent, PostgreSQL, BullMQ, API security, and sub-3-minute Docker reproducibility requirements are verified and passing.
+
+---
+
+## 20. Independent Verification Evidence Appendix
+
+### A. Machine & Runtime Configuration
+- **CPU:** `AMD Ryzen 5 5600H with Radeon Graphics`
+- **RAM:** `15.34 GB`
+- **OS:** `Microsoft Windows NT 10.0.26300.0`
+- **Runtimes:** `Node v24.11.1`, `pnpm 9.10.0`, `Docker 29.2.0`
+
+### B. Automated Test Evidence (`pnpm test` — 9/9 files, 33/33 tests, 0 skipped)
+Command: `pnpm typecheck; pnpm exec tsc --noEmit -p tsconfig.json; pnpm test` (`Duration: 30.18s`, exit code `0`):
+
+| Test File | Tests | Result | Mocked / Live |
+| :--- | :--- | :--- | :--- |
+| `tests/unit/foundation.test.ts` | 4/4 | PASS (`22ms`) | Pure unit (no mocks) |
+| `tests/unit/financial-engine.test.ts` | 8/8 | PASS (`19ms`) | Pure unit (no mocks) |
+| `tests/unit/financial-edge-cases.test.ts` | 6/6 | PASS (`15ms`) | Pure unit (no mocks) |
+| `tests/unit/simulation-engine.test.ts` | 1/1 | PASS (`36ms`) | Pure unit (no mocks) |
+| `tests/invariants/compliance-and-risk.test.ts` | 5/5 | PASS (`35ms`) | Pure deterministic engine (no mocks) |
+| `tests/integration/agent-pipeline.test.ts` | 1/1 | PASS (`192ms`) | In-memory 50-client pipeline (no DB) |
+| `tests/concurrency/api-security.test.ts` | 4/4 | PASS (`44ms`) | **Mocked Prisma** (`MOCK_PRISMA = {}`) for auth/Zod hook tests; live API also tested via HTTP |
+| `tests/e2e/full-simulation-invariants.test.ts` | 1/1 | PASS (`929ms`) | In-memory 50×24 deterministic E2E |
+| `tests/concurrency/db-concurrency-and-atomicity.test.ts` | 3/3 | PASS (`29070ms`) | **Live PostgreSQL** (`FOR UPDATE` + conditional transitions) |
+
+### C. Zero-Compliance-Breach Metrics
+- **Live 50×24 Docker/PostgreSQL Run (`3d478d30-4474-465a-af60-a5ac4a0e7b9d`):**
+  1. Total proposed trades: `1,142` (policy-compliant proposals from `PortfolioManagerAgent` + `RiskEngine`)
+  2. Total approved trades: `1,142`
+  3. Total rejected trades: `0` (in live seeded run; adversarial rejections verified separately in `compliance-and-risk.test.ts` and `db-concurrency-and-atomicity.test.ts`)
+  4. Total executed trades: `1,142` (`SELECT status, count(*) FROM "TradeOrder" GROUP BY status`)
+  5. Total executed non-compliant trades: `0` (`SELECT count(*) FROM "TradeOrder" WHERE status = 'EXECUTED' AND "rejectionReasons"::text <> '[]'`)
+  6. Number of duplicate execution attempts tested: `2` concurrent calls on `dupOrderId` in `db-concurrency-and-atomicity.test.ts`
+  7. Number of duplicate fills actually created: `0` (`SELECT count(*) FROM (SELECT "orderId" FROM "TradeFill" GROUP BY "orderId" HAVING count(*) > 1) t` = `0`; `TradeFill` count for `dupOrderId` = `1`)
+  8. Number of failed invariant tests: `0` (`5/5` in `compliance-and-risk.test.ts`, `3/3` in `db-concurrency-and-atomicity.test.ts`)
+
+### D. 50-Client Simulation Metrics (`psql` Verified)
+1. Number of clients: `50`
+2. Number of simulation periods: `24`
+3. Expected client-period evaluations: `1,200` (`50 × 24`)
+4. Actual client-period evaluations: `1,200` (`SELECT count(*) FROM "PortfolioSnapshot"` = `1200`)
+5. Completed periods: `24` (`SELECT status, count(*) FROM "SimulationPeriod" GROUP BY status`)
+6. Failed periods: `0`
+7. Total execution time: `35.20s` DB timestamp delta (`completedAt - startedAt`), `34.66s` API polling wall-clock
+
+### E. Remaining Blockers / Minor Issues
+1. **Interactive Browser DOM Audit (`NOT TESTED`)**: Host Chrome `DevToolsActivePort` was unavailable; HTTP `200` verified on all 7 SSR pages and 7 `/api/backend/*` proxy routes, but interactive browser click/console verification remains unexecuted.
+2. **Dependency Advisories (`PARTIAL`)**: `pnpm audit --prod` flagged 59 advisories in `next@15.1.7` (patched in `>=15.5.16`).
+3. **Root Lint Script (`PARTIAL`)**: `apps/web` is linted via `next build`, but root `package.json` has no `pnpm lint` script.
