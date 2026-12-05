@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@awm/shared": ["./packages/shared/src/index.ts"],
+      "@awm/domain": ["./packages/domain/src/index.ts"],
+      "@awm/database": ["./packages/database/src/index.ts"],
+      "@awm/financial-engine": ["./packages/financial-engine/src/index.ts"],
+      "@awm/simulation-engine": ["./packages/simulation-engine/src/index.ts"],
+      "@awm/risk-engine": ["./packages/risk-engine/src/index.ts"],
+      "@awm/compliance-engine": ["./packages/compliance-engine/src/index.ts"],
+      "@awm/execution-engine": ["./packages/execution-engine/src/index.ts"],
+      "@awm/agents": ["./packages/agents/src/index.ts"]
+    }
+  },
+  "include": ["tests/**/*.ts", "scripts/**/*.ts", "vitest.config.ts"]
+}
