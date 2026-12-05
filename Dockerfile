@@ -20,6 +20,7 @@ RUN pnpm install --frozen-lockfile
 
 FROM deps AS builder
 COPY . .
+ENV DATABASE_URL="postgresql://awm:awm_password@localhost:5432/awm_db?schema=public"
 RUN pnpm --filter @awm/database exec prisma generate
 RUN pnpm -r --filter "!@awm/web" build
 RUN pnpm --filter @awm/web build
