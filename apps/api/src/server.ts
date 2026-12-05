@@ -652,7 +652,33 @@ export function buildServer(deps: {
     const run = await prisma.simulationRun.findUnique({ where: { id: runId } });
     if (!run) throw new NotFoundError("SimulationRun", runId);
 
-    await prisma.simulationRun.delete({ where: { id: runId } });
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.simulationRun.delete({ where: { id: runId } });
+        await tx.position.deleteMany({});
+        await tx.transaction.deleteMany({
+          where: { NOT: { type: "INITIAL_DEPOSIT" } },
+        });
+        const clients = await tx.client.findMany({
+          select: { id: true, startingCapital: true },
+        });
+        for (const c of clients) {
+          await tx.portfolio.updateMany({
+            where: { clientId: c.id },
+            data: {
+              cashBalance: c.startingCapital,
+              totalValue: c.startingCapital,
+              costBasis: c.startingCapital,
+              accruedFees: "0.00",
+              peakValue: c.startingCapital,
+              currentDrawdown: "0.000000",
+              lastValuedPeriod: 0,
+            },
+          });
+        }
+      },
+      { timeout: 30000, maxWait: 10000 },
+    );
     return { reset: true, runId };
   });
 

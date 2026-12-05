@@ -212,8 +212,14 @@ export class PortfolioOrchestrator {
       let ordersRejected = 0;
       let ordersExecuted = 0;
 
-      for (const client of clients) {
-        if (!client.policy || !client.portfolio) continue;
+      const processClient = async (client: (typeof clients)[number]) => {
+        if (!client.policy || !client.portfolio) {
+          return { proposed: 0, approved: 0, rejected: 0, executed: 0 };
+        }
+        let localProposed = 0;
+        let localApproved = 0;
+        let localRejected = 0;
+        let localExecuted = 0;
         const correlationId = randomUUID();
 
         // 1. Accrue monthly cash yield before valuation & rebalancing
@@ -224,10 +230,11 @@ export class PortfolioOrchestrator {
         let startingCash = D(client.portfolio.cashBalance.toString());
         if (cashYield.gt(ZERO)) {
           startingCash = startingCash.plus(cashYield);
-          await this.prisma.$transaction(async (tx) => {
-            await tx.portfolio.update({
-              where: { id: client.portfolio!.id },
-              data: { cashBalance: startingCash.toFixed(2) },
+          await this.prisma.$transaction(
+            async (tx) => {
+              await tx.portfolio.update({
+                where: { id: client.portfolio!.id },
+                data: { cashBalance: startingCash.toFixed(2) },
             });
             await tx.transaction.create({
               data: {
@@ -241,7 +248,9 @@ export class PortfolioOrchestrator {
                 referenceId: `YIELD-${runId}-p${periodIndex}-${client.code}`,
               },
             });
-          });
+          },
+          { timeout: 30000, maxWait: 10000 },
+          );
         }
 
         // 2. Pre-trade valuation at current period market prices
@@ -302,9 +311,9 @@ export class PortfolioOrchestrator {
           config,
         );
 
-        ordersProposed += pmOutput.proposals.length;
-        ordersApproved += compliance.approvedOrders.length;
-        ordersRejected +=
+        localProposed += pmOutput.proposals.length;
+        localApproved += compliance.approvedOrders.length;
+        localRejected +=
           riskGate.blockedProposals.length + compliance.rejectedOrders.length;
 
         // 6. Persist AgentDecisions
@@ -470,7 +479,7 @@ export class PortfolioOrchestrator {
               correlationId,
               config,
             });
-            ordersExecuted += 1;
+            localExecuted += 1;
           }
         }
 
@@ -548,7 +557,28 @@ export class PortfolioOrchestrator {
               hhiConcentration: postValuation.hhiConcentration.toFixed(6),
             },
           });
-        });
+        },
+        { timeout: 30000, maxWait: 10000 },
+        );
+
+        return {
+          proposed: localProposed,
+          approved: localApproved,
+          rejected: localRejected,
+          executed: localExecuted,
+        };
+      };
+
+      const BATCH_SIZE = 10;
+      for (let i = 0; i < clients.length; i += BATCH_SIZE) {
+        const chunk = clients.slice(i, i + BATCH_SIZE);
+        const results = await Promise.all(chunk.map((c) => processClient(c)));
+        for (const r of results) {
+          ordersProposed += r.proposed;
+          ordersApproved += r.approved;
+          ordersRejected += r.rejected;
+          ordersExecuted += r.executed;
+        }
       }
 
       // Mark SimulationPeriod COMPLETED and advance SimulationRun

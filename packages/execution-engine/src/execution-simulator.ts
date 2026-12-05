@@ -37,7 +37,8 @@ export async function executeApprovedOrder(
   prisma: PrismaClient,
   req: ExecutionRequest,
 ): Promise<ExecutionOutcome> {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction(
+    async (tx) => {
     // 1. Lock portfolio row to serialize concurrent trades on the same portfolio
     const lockedPortfolios = await tx.$queryRaw<LockedPortfolioRow[]>`
       SELECT id, "clientId", "cashBalance"::text, "accruedFees"::text
@@ -217,5 +218,7 @@ export async function executeApprovedOrder(
       netAmount: settlement.netCashDelta.toFixed(2),
       cashAfter: newCash.toFixed(2),
     };
-  });
+  },
+  { timeout: 30000, maxWait: 15000 },
+  );
 }
